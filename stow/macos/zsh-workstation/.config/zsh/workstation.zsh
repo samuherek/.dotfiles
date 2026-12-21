@@ -100,3 +100,30 @@ export NVM_DIR="$HOME/.config/nvm"
 
 #Ruby shit
 eval "$(rbenv init -)"
+
+sbx-usage() {
+  local sandbox="$1"
+  shift
+
+  local binary="$HOME/.local/share/ccusage/linux-arm64/ccusage"
+  local remote_binary="/tmp/ccusage-$$"
+
+  if [[ ! -f "$binary" ]]; then
+    echo "Missing ccusage binary: $binary" >&2
+    return 1
+  fi
+
+  sbx cp "$binary" "$sandbox:$remote_binary" || return 1
+
+  sbx exec -u root "$sandbox" chmod 755 "$remote_binary" || {
+    sbx exec -u root "$sandbox" rm -f "$remote_binary"
+    return 1
+  }
+
+  sbx exec "$sandbox" "$remote_binary" "$@"
+  local result=$?
+
+  sbx exec -u root "$sandbox" rm -f "$remote_binary"
+
+  return "$result"
+}
